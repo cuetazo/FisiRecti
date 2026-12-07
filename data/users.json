@@ -1,0 +1,6 @@
+[
+  { "id": "u1", "nombre": "Ana Ramos", "email": "ana.ramos@unmsm.edu.pe", "password": "fisi2026", "codigo": "20200145", "escuela": "Ingeniería de Software", "rol": "alumno", "telefono": "+51 987 654 321", "consentimiento": true },
+  { "id": "u2", "nombre": "María Torres", "email": "escuela@unmsm.edu.pe", "password": "fisi2026", "codigo": "", "escuela": "Ingeniería de Software", "rol": "escuela" },
+  { "id": "u3", "nombre": "Luis Paredes", "email": "matricula@unmsm.edu.pe", "password": "fisi2026", "codigo": "", "escuela": "FISI", "rol": "matricula" },
+  { "id": "u4", "nombre": "Decanato FISI", "email": "facultad@unmsm.edu.pe", "password": "fisi2026", "codigo": "", "escuela": "FISI", "rol": "facultad" }
+]

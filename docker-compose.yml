@@ -1,0 +1,128 @@
+services:
+  mailpit:
+    image: axllent/mailpit
+    profiles: ["dev"]
+    ports: ["127.0.0.1:8026:8025"]
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fisi
+      POSTGRES_USER: fisi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fisi-local-dev}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fisi -d fisi"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  dev:
+    profiles: ["dev"]
+    image: fisi-rectificaciones:dev
+    build: { context: ., target: dev }
+    ports: ["3002:3000"]
+    volumes: [".:/app", "/app/node_modules", "/app/.next"]
+    environment:
+      DATABASE_URL: postgres://fisi:${POSTGRES_PASSWORD:-fisi-local-dev}@db:5432/fisi
+      SESSION_SECRET: ${SESSION_SECRET:-local-development-secret-change-before-deploy-123456}
+      WATCHPACK_POLLING: "true"
+      SMTP_HOST: ${DEV_SMTP_HOST:-mailpit}
+      SMTP_PORT: ${DEV_SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-FISI App <no-reply@unmsm.edu.pe>}
+      RISK_MAX_HOURS: ${RISK_MAX_HOURS:-48}
+      CLAIM_DAYS: ${CLAIM_DAYS:-10}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      db: { condition: service_healthy }
+      mailpit: { condition: service_started }
+    restart: unless-stopped
+
+  worker-dev:
+    profiles: ["dev"]
+    image: fisi-rectificaciones:dev
+    pull_policy: never
+    command: ["node", "scripts/worker.cjs"]
+    volumes: [".:/app", "/app/node_modules"]
+    environment:
+      DATABASE_URL: postgres://fisi:${POSTGRES_PASSWORD:-fisi-local-dev}@db:5432/fisi
+      SMTP_HOST: ${DEV_SMTP_HOST:-mailpit}
+      SMTP_PORT: ${DEV_SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-FISI App <no-reply@unmsm.edu.pe>}
+      RISK_MAX_HOURS: ${RISK_MAX_HOURS:-48}
+      CLAIM_DAYS: ${CLAIM_DAYS:-10}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      db: { condition: service_healthy }
+      mailpit: { condition: service_started }
+    restart: unless-stopped
+
+  whatsapp-dev:
+    profiles: ["dev"]
+    image: fisi-rectificaciones:dev
+    pull_policy: never
+    command: ["node", "scripts/whatsapp-worker.cjs"]
+    volumes: [".:/app", "/app/node_modules", "whatsapp_auth:/data/auth"]
+    environment:
+      DATABASE_URL: postgres://fisi:${POSTGRES_PASSWORD:-fisi-local-dev}@db:5432/fisi
+      WHATSAPP_SEND_ENABLED: ${WHATSAPP_SEND_ENABLED:-false}
+      WHATSAPP_DEFAULT_COUNTRY_CODE: ${WHATSAPP_DEFAULT_COUNTRY_CODE:-51}
+      WHATSAPP_AUTH_PATH: /data/auth
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium-browser
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  prod:
+    profiles: ["prod"]
+    image: fisi-rectificaciones:prod
+    build: { context: ., target: prod }
+    ports: ["3002:3000"]
+    environment:
+      DATABASE_URL: postgres://fisi:${POSTGRES_PASSWORD:-fisi-local-dev}@db:5432/fisi
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-FISI App <no-reply@unmsm.edu.pe>}
+      RISK_MAX_HOURS: ${RISK_MAX_HOURS:-48}
+      CLAIM_DAYS: ${CLAIM_DAYS:-10}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  worker:
+    profiles: ["prod"]
+    image: fisi-rectificaciones:prod
+    pull_policy: never
+    command: ["node", "scripts/worker.cjs"]
+    environment:
+      DATABASE_URL: postgres://fisi:${POSTGRES_PASSWORD:-fisi-local-dev}@db:5432/fisi
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-FISI App <no-reply@unmsm.edu.pe>}
+      RISK_MAX_HOURS: ${RISK_MAX_HOURS:-48}
+      CLAIM_DAYS: ${CLAIM_DAYS:-10}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  whatsapp_auth:
